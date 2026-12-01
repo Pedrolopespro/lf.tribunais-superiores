@@ -461,6 +461,9 @@ const cookieJar = () => {
   r = await fetch(base + '/painel/leads/999999', { headers: adminHdr }); ok(r.status === 404, 'demanda inexistente = 404');
   r = await fetch(base + '/painel?p=30d', { headers: adminHdr }); html = await r.text();
   ok(/Sessões por dia/.test(html) && /<svg class="chart"/.test(html) && /Escolheram o tribunal/.test(html) && /Abriram o WhatsApp/.test(html) && !/Chegaram ao resumo/.test(html), 'visão geral traz gráficos e o funil até o WhatsApp');
+  r = await fetch(base + '/painel/qualidade?p=30d', { headers: adminHdr }); html = await r.text();
+  ok(/Conversões por consentimento/.test(html) && /Invisíveis ao Google/.test(html) && /Sem decisão/.test(html) && !/undefined|NaN|\[object Object\]/.test(html), 'qualidade técnica mostra as conversões por consentimento (parte invisível ao Google)');
+  { const bc = require('./panel-data').quality({ ...require('./panel-data').parseFilter(new URLSearchParams('p=90d')) }).byConsent; ok(Array.isArray(bc) && bc.every((x) => [1, -1, 0].includes(x.c) && x.conv <= x.sessions && x.ads_conv <= x.ads), 'consulta por consentimento é coerente (conversões ≤ sessões; anúncio ≤ anúncio)'); }
   r = await fetch(base + '/painel/comportamento?p=30d', { headers: adminHdr }); html = await r.text();
   ok(/Tribunal escolhido/.test(html) && /Apoio escolhido/.test(html) && /Prazo informado/.test(html) && /Carrossel de tribunais/.test(html), 'comportamento mostra escolhas do assistente');
   r = await fetch(base + '/painel/utm', { headers: adminHdr }); html = await r.text();

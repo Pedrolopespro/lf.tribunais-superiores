@@ -204,6 +204,18 @@ function pageRealtime() {
   return { title: 'Tempo real', active: 'rt', filters: false, body, refresh: 10 };
 }
 
+// Quanto da conversão o Google não enxerga: quem não aceitou os cookies (recusou ou não decidiu) não carrega o GTM.
+function consentConv(rows) {
+  const g = (c) => rows.find((r) => r.c === c) || { sessions: 0, conv: 0, ads: 0, ads_conv: 0 };
+  const A = g(1), R = g(-1), U = g(0);
+  const total = { sessions: A.sessions + R.sessions + U.sessions, conv: A.conv + R.conv + U.conv, ads: A.ads + R.ads + U.ads, ads_conv: A.ads_conv + R.ads_conv + U.ads_conv };
+  const hidden = R.conv + U.conv, hiddenAds = R.ads_conv + U.ads_conv;
+  const row = (label, x) => [label, ui.int(x.sessions), ui.int(x.conv), pct(x.conv, x.sessions), ui.int(x.ads_conv) + ' de ' + ui.int(x.ads)];
+  const kpis = `<div class="kpis kpis--3">${ui.kpi('Conversões no total', ui.int(total.conv), 'cliques para o WhatsApp, medidos aqui', 'kpi--hi')}${ui.kpi('Invisíveis ao Google', ui.int(hidden), total.conv ? pct(hidden, total.conv) + ' das conversões (quem recusou ou não decidiu)' : 'sem conversões no período')}${ui.kpi('De anúncio (gclid), invisíveis', ui.int(hiddenAds), total.ads_conv ? pct(hiddenAds, total.ads_conv) + ' das conversões de anúncio' : 'sem conversões de anúncio')}</div>`;
+  const tbl = ui.table(['Quem', 'Sessões', 'Conversões', 'Taxa conv.', 'De anúncio: converteram'], [row('Aceitaram', A), row('Recusaram', R), row('Sem decisão', U), row('Total', total)], { num: [1, 2, 3, 4] });
+  return ui.card('Conversões por consentimento', kpis + tbl, 'O Google Ads e o GA4 só contam as conversões de quem aceitou. As outras aparecem apenas neste painel. Se a parte invisível for grande, os números do Google ficam menores que os reais e os anúncios aprendem com menos dados.');
+}
+
 function pageQuality(ctx, f) {
   const q = data.quality(f);
   const ms = (v) => (v == null ? '—' : v < 1000 ? Math.round(v) + ' ms' : (v / 1000).toFixed(2).replace('.', ',') + ' s');
@@ -215,6 +227,7 @@ function pageQuality(ctx, f) {
     ui.card('Velocidade percebida (Core Web Vitals)', ui.table(['Segmento', 'Sessões medidas', 'LCP mediano', 'LCP p75', 'CLS mediano', 'CLS p75'], [vrow('Todos', q.all), vrow('Mobile', q.mobile), vrow('Desktop', q.desktop)], { num: [1, 2, 3, 4, 5], empty: 'Ainda sem medições.' }), 'Meta do Google (p75): LCP até 2,5 s e CLS até 0,1. Página lenta no celular derruba a taxa de conversão e o índice de qualidade dos anúncios.'),
     `<div class="cols"><div>${ui.card('Consentimento de cookies', `<div class="kpis kpis--3">${ui.kpi('Aceitaram', pct(b.accepted, b.n, 0), ui.int(b.accepted) + ' sessões')}${ui.kpi('Recusaram', pct(b.declined, b.n, 0), ui.int(b.declined) + ' sessões')}${ui.kpi('Sem decisão', pct(b.undecided, b.n, 0), ui.int(b.undecided) + ' sessões')}</div>`, 'Só quem aceita carrega GTM/GA4/Pixel. O restante é medido apenas aqui, de forma anônima — por isso este painel é a fonte mais completa de volume.')}</div>
 <div>${ui.card('Robôs e tráfego inválido', `<div class="kpis kpis--3">${ui.kpi('Sessões brutas', ui.int(bots.n))}${ui.kpi('Robôs filtrados', ui.int(bots.bots))}${ui.kpi('Participação', pct(bots.bots, bots.n))}</div>`, 'Excluídos das métricas por padrão. Marque “Incluir robôs” nos filtros para auditar.')}</div></div>`,
+    consentConv(q.byConsent),
     ui.card('Erros de JavaScript', ui.table(['Erro', 'Ocorrências', 'Sessões'], q.errs.map((e) => [e.label, ui.int(e.n), ui.int(e.sessions)]), { num: [1, 2], empty: 'Nenhum erro registrado no período.' }), `${ui.int(b.err_sessions)} sessões com erro (${pct(b.err_sessions, b.n)}).`),
     healthCard(q.hits),
   ].join('');

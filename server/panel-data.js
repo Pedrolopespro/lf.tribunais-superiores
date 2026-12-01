@@ -195,7 +195,11 @@ function quality(f) {
   const base = get(`SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN js_errors > 0 THEN 1 ELSE 0 END), 0) AS err_sessions, COALESCE(SUM(CASE WHEN consent = 1 THEN 1 ELSE 0 END), 0) AS accepted,
       COALESCE(SUM(CASE WHEN consent = -1 THEN 1 ELSE 0 END), 0) AS declined, COALESCE(SUM(CASE WHEN consent = 0 THEN 1 ELSE 0 END), 0) AS undecided FROM visits v WHERE ${w.sql}`, ...w.p);
   const bots = get('SELECT COUNT(*) AS n, COALESCE(SUM(is_bot), 0) AS bots FROM visits WHERE first_ts >= ? AND first_ts < ?', f.fromTs, f.toTs);
-  return { all: by(''), mobile: by('mobile'), desktop: by('desktop'), errs, base, bots, hits: hitsStats(f) };
+  // sessões e conversões por situação do consentimento (1 aceitou, -1 recusou, 0 sem decisão): só quem aceitou chega ao Google Ads/GA4
+  const byConsent = all(`SELECT consent AS c, COUNT(*) AS sessions, COALESCE(SUM(CASE WHEN ${CONV} THEN 1 ELSE 0 END), 0) AS conv,
+      COALESCE(SUM(CASE WHEN gclid != '' THEN 1 ELSE 0 END), 0) AS ads, COALESCE(SUM(CASE WHEN gclid != '' AND ${CONV} THEN 1 ELSE 0 END), 0) AS ads_conv
+    FROM visits v WHERE ${w.sql} GROUP BY consent`, ...w.p);
+  return { all: by(''), mobile: by('mobile'), desktop: by('desktop'), errs, base, byConsent, bots, hits: hitsStats(f) };
 }
 
 // ---------- investimento ----------
