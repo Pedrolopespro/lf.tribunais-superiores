@@ -120,6 +120,10 @@ const cookieJar = () => {
   ok(/\.court__cta \.ic-wa\s*\{[^}]*fill:\s*var\(--wa\)/.test(css), 'ícone do WhatsApp nos cartões dos tribunais em verde oficial');
   const exCfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'site.config.example.json'), 'utf8'));
   ok(exCfg.site.whatsapp === '5561998344706', 'número do WhatsApp do escritório está na configuração padrão (vale em produção sem arquivo de config)');
+  ok(exCfg.tracking.gtm === 'GTM-M8PT3SNX', 'GTM do escritório (GTM-M8PT3SNX) está na configuração padrão (vale em produção sem arquivo de config)');
+  ok(!html.includes('googletagmanager.com/gtm.js') && !visible.includes('googletagmanager'), 'o HTML não carrega o GTM direto: só depois do aceite de cookies, pelo tracker.js');
+  r = await fetch(base + '/assets/tracker.js'); const trk = await r.text();
+  ok(trk.includes("gtag('consent', 'default', { ad_storage: 'denied'") && /if \(cfg\.gtm\) \{\s*dl\.push\(\{ 'gtm\.start': Date\.now\(\), event: 'gtm\.js' \}\);\s*loadScript\('https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=/.test(trk), 'GTM: Consent Mode começa negado e o container só carrega após o aceite (gtm.start + gtm.js)');
   // todo arquivo de imagem referenciado existe
   const imgs = [...new Set([...(html + js).matchAll(/\/assets\/img\/[a-z0-9._-]+\.(?:png|webp|jpg|svg)/gi)].map((m) => m[0]).concat(['stf', 'stj', 'tst', 'stm'].map((c) => `/assets/img/${c}.png`)))];
   for (const u of imgs) { const x = await fetch(base + u); ok(x.status === 200 && /image\//.test(x.headers.get('content-type') || ''), `imagem servida: ${u}`); }
