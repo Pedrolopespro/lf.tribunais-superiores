@@ -252,6 +252,11 @@ a.rev__name:hover { color: var(--gold-2); text-decoration: underline; }
 /* ícone do WhatsApp dentro de botões (resumo final do assistente) */
 .btn .ic-wa { width: 20px; height: 20px; fill: currentColor; stroke: none; flex: none; }
 
+/* ---------- botões de ação entre as seções ---------- */
+.cta-strip { padding: clamp(1.8rem, 4vw, 2.8rem) 0; text-align: center; }
+.cta-strip .btn { min-width: min(100%, 18rem); }
+.hero + .cta-strip { margin-top: -4rem; position: relative; z-index: 1; }  /* aproxima o botão do carrossel */
+
 /* ---------- consentimento ---------- */
 .consent { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: 14px; width: min(980px, calc(100% - 28px)); display: flex; align-items: center; gap: 1.2rem; background: rgba(12, 19, 34, .95); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--muted); border: 1px solid var(--line-2); border-radius: 18px; padding: .8rem 1.1rem; box-shadow: 0 20px 60px -10px rgba(0, 0, 0, .7); font-size: .86rem; line-height: 1.5; }
 .consent[hidden] { display: none; }

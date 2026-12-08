@@ -123,6 +123,7 @@ const cookieJar = () => {
   ok(exCfg.site.url === 'https://tribunais-superiores.limaferreiraadvogados.com', 'site.url padrão é o domínio real (canonical e og:url corretos em produção sem arquivo de config)');
   ok(!html.includes('SEU-DOMINIO'), 'HTML da LP sem placeholder SEU-DOMINIO');
   ok(exCfg.tracking.gtm === 'GTM-M8PT3SNX', 'GTM do escritório (GTM-M8PT3SNX) está na configuração padrão (vale em produção sem arquivo de config)');
+  ok(['cta_apos_carrossel', 'cta_apos_passos', 'cta_apos_historia'].every((l) => html.includes('data-label="' + l + '"')) && (html.match(/data-wa/g) || []).length >= 6, 'botões de WhatsApp repetidos: após o carrossel, após os cards e após "nossa história"');
   ok(!html.includes('googletagmanager.com/gtm.js') && !visible.includes('googletagmanager'), 'o HTML não carrega o GTM direto: ele é carregado pelo tracker.js');
   r = await fetch(base + '/assets/tracker.js'); const trk = await r.text();
   ok(trk.includes("gtag('consent', 'default', { ad_storage: G") && trk.includes("c.a === -1 ? -1 : 1") && /if \(cfg\.gtm\) \{\s*dl\.push\(\{ 'gtm\.start': Date\.now\(\), event: 'gtm\.js' \}\);\s*loadScript\('https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=/.test(trk), 'GTM: modelo de aviso (consentimento ativo até o visitante desativar) e o container carrega pelo tracker (gtm.start + gtm.js)');
