@@ -17,7 +17,14 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.xml': 'application/xml; charset=utf-8',
 };
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.txt', '.xml']);
-const PAGES = { '/politica-de-privacidade': 'politica-de-privacidade.html' };
+const PAGES = {
+  '/politica-de-privacidade': 'politica-de-privacidade.html',
+  '/artigos': 'artigos/index.html',
+  '/artigos/advogado-correspondente-brasilia': 'artigos/advogado-correspondente-brasilia.html',
+  '/artigos/representacao-tribunais-superiores': 'artigos/representacao-tribunais-superiores.html',
+};
+const PAGES_DIR = path.join(__dirname, '..', 'pages'); // modelos dos artigos (fora de public/, para não serem servidos crus)
+const NOINDEX = new Set(['/politica-de-privacidade']);
 
 function baseHeaders(req, extra = {}) {
   const h = {
@@ -70,10 +77,11 @@ function assetVersion(name) {
 let tplCache = { key: '', html: '' };
 function renderTemplate(file) {
   const cfg = lib.getConfig();
-  const src = path.join(PUBLIC, file);
+  const src = file.startsWith('artigos/') ? path.join(PAGES_DIR, file) : path.join(PUBLIC, file);
   const rev = avaliacoes.publicInfo(); // depende também de variáveis de ambiente, por isso entra na chave do cache
   const vers = Object.fromEntries(VERSIONED.map((n) => [n, assetVersion(n)]));
-  const key = file + ':' + fs.statSync(src).mtimeMs + ':' + JSON.stringify(cfg) + ':' + JSON.stringify(rev) + ':' + JSON.stringify(vers);
+  const partialsKey = file.startsWith('artigos/') ? ['header', 'footer'].map((n) => fs.statSync(path.join(PAGES_DIR, '_partials', n + '.html')).mtimeMs).join(',') : '';
+  const key = file + ':' + fs.statSync(src).mtimeMs + ':' + partialsKey + ':' + JSON.stringify(cfg) + ':' + JSON.stringify(rev) + ':' + JSON.stringify(vers);
   if (tplCache.key === key) return tplCache.html;
   const s = cfg.site, t = cfg.tracking;
   const pub = {
@@ -85,6 +93,7 @@ function renderTemplate(file) {
   };
   const contact = [s.endereco, s.cidade, s.telefone, s.email, s.oabSociedade ? 'Sociedade de advogados — OAB ' + s.oabSociedade : ''].filter(Boolean).map(lib.esc).join(' · ');
   let raw = fs.readFileSync(src, 'utf8');
+  raw = raw.replace(/\{\{PARTIAL:([a-z-]+)\}\}/g, (m, n) => fs.readFileSync(path.join(PAGES_DIR, '_partials', n + '.html'), 'utf8'));
   // selos/prêmios: bloco removido por configuração (site.mostrarSelos = false) — ver Provimento 205/2021, art. 5º, § 1º
   if (s.mostrarSelos === false) raw = raw.replace(/<!--selos:start-->[\s\S]*?<!--selos:end-->/g, '');
   const fundadoraMeta = 'Fundadora · 17 anos de advocacia' + (s.fundadoraOab ? ' · OAB ' + lib.esc(s.fundadoraOab) : '');
@@ -175,7 +184,20 @@ async function handler(req, res) {
       track.recordHit(req, url);
       return send(req, res, 200, renderTemplate('index.html'), { 'Cache-Control': 'no-cache' });
     }
-    if (PAGES[p]) return send(req, res, 200, renderTemplate(PAGES[p]), { 'Cache-Control': 'no-cache' });
+    if (p === '/sitemap.xml') {
+      const base = String(lib.getConfig().site.url || '').replace(/\/$/, '');
+      const urls = ['/', ...Object.keys(PAGES).filter((k) => !NOINDEX.has(k))];
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        urls.map((u) => '  <url><loc>' + lib.esc(base + u) + '</loc></url>').join('\n') + '\n</urlset>\n';
+      return send(req, res, 200, xml, { 'Cache-Control': 'public, max-age=3600' }, '.xml');
+    }
+    if (p === '/robots.txt') {
+      const base = String(lib.getConfig().site.url || '').replace(/\/$/, '');
+      const txt = fs.readFileSync(path.join(PUBLIC, 'robots.txt'), 'utf8').trimEnd() + '\nSitemap: ' + base + '/sitemap.xml\n';
+      return send(req, res, 200, txt, { 'Cache-Control': 'public, max-age=3600' }, '.txt');
+    }
+    const pk = p.length > 1 && p.endsWith('/') ? p.slice(0, -1) : p;
+    if (PAGES[pk]) return send(req, res, 200, renderTemplate(PAGES[pk]), { 'Cache-Control': 'no-cache' });
     if (serveStatic(req, res, p)) return undefined;
     return send(req, res, 404, '<!doctype html><meta charset="utf-8"><title>Página não encontrada</title><p style="font-family:sans-serif;padding:2rem">Página não encontrada. <a href="/">Voltar ao início</a></p>', { 'Cache-Control': 'no-store' });
   } catch (e) {

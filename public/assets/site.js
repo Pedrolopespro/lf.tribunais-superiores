@@ -51,6 +51,7 @@
   // ---------- carrossel ----------
   var Car = (function () {
     var viewport = $('#car-viewport'), track = $('#car-track');
+    if (!viewport || !track) return { cards: [], refresh: function () {}, setSelected: function () {} }; // páginas sem o carrossel (artigos)
     var cards = [], n = COURTS.length, step = 0, setW = 0, off = 0, last = 0, tween = null;
     var hoverP = false, focusP = false, touchP = false, userP = false, selectedP = false, inView = true, touchTimer = 0;
     var SPEED = 30; // px/s, da direita para a esquerda
@@ -187,7 +188,7 @@
 
   // ---------- cabeçalho, consentimento, animações ----------
   var hdr = $('#hdr');
-  function onScroll() { hdr.classList.toggle('is-solid', (window.scrollY || window.pageYOffset) > 24); }
+  function onScroll() { if (hdr) hdr.classList.toggle('is-solid', (window.scrollY || window.pageYOffset) > 24); }
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   var banner = $('#consent');

@@ -291,6 +291,34 @@ a.rev__name:hover { color: var(--gold-2); text-decoration: underline; }
 .prose a { color: var(--gold-2); }
 .doc-main { padding: calc(var(--hdr) + 3rem) 0 4rem; }
 
+/* ---------- artigos ---------- */
+.artigo { max-width: 780px; }
+.artigo h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.15; }
+.artigo .lead { font-size: 1.15rem; color: var(--text); line-height: 1.6; margin: 0 0 1.4rem; }
+.artigo h3 { font-size: 1.08rem; margin: 1.6rem 0 .4rem; }
+.artigo ol { padding-left: 1.3rem; color: var(--muted); }
+.artigo ol li { margin-bottom: .6rem; }
+.artigo li strong { color: var(--text); }
+.art-meta { font-size: .86rem; color: var(--faint); margin: 0 0 1.6rem; }
+.crumbs { font-size: .84rem; color: var(--faint); margin-bottom: 1.4rem; }
+.crumbs a { color: var(--muted); text-decoration: none; }
+.crumbs a:hover { color: var(--gold-2); }
+.art-cta { margin: 2.6rem 0 1rem; padding: 1.6rem; border: 1px solid var(--line); border-radius: 18px; background: var(--glass-2); text-align: center; }
+.art-cta h2 { margin: 0 0 .5rem; }
+.art-cta p { margin: 0 0 1.1rem; }
+.art-cta .btn { min-width: min(100%, 18rem); }
+.faq { border-top: 1px solid var(--line); padding: .9rem 0; }
+.faq:last-of-type { border-bottom: 1px solid var(--line); }
+.faq summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.faq p { margin: .6rem 0 0; }
+.art-note { font-size: .86rem; color: var(--faint); margin-top: 2rem; }
+.art-list { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 1rem; }
+.art-list li { margin: 0; }
+.art-card { display: block; padding: 1.3rem 1.4rem; border: 1px solid var(--line); border-radius: 16px; background: var(--glass-2); text-decoration: none; color: var(--muted); transition: border-color .2s, transform .2s; }
+.art-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+.art-card .kicker { display: block; margin-bottom: .5rem; }
+.art-card strong { display: block; color: var(--text); font-size: 1.15rem; margin-bottom: .35rem; letter-spacing: -.01em; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }

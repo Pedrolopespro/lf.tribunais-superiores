@@ -123,6 +123,17 @@ const cookieJar = () => {
   ok(exCfg.site.url === 'https://tribunais-superiores.limaferreiraadvogados.com', 'site.url padrão é o domínio real (canonical e og:url corretos em produção sem arquivo de config)');
   { const icons = ['/favicon.ico', '/favicon.png', '/favicon-192.png', '/apple-touch-icon.png']; const st = await Promise.all(icons.map((u) => fetch(base + u).then((x) => x.status)));
     ok(st.every((c) => c === 200) && icons.every((u) => html.includes('href="' + u + '"')) && !html.includes('favicon.svg'), 'favicon do escritório (ícone do logo): ico, png, 192 e apple-touch-icon servidos e referenciados'); }
+  { const arts = ['/artigos', '/artigos/advogado-correspondente-brasilia', '/artigos/representacao-tribunais-superiores'];
+    for (const u of arts) {
+      const rr = await fetch(base + u); const h = await rr.text();
+      ok(rr.status === 200 && /<h1>/.test(h) && !h.includes('{{') && h.includes('rel="canonical" href="' + 'https://') && h.includes('GTM-') && h.includes('/assets/tracker.js') && !/noindex/.test(h), 'artigo ' + u + ': 200, h1, canonical, GTM, tracker, indexável, sem placeholders');
+    }
+    const a1 = await (await fetch(base + '/artigos/advogado-correspondente-brasilia/')).status;
+    ok(a1 === 200, 'artigo aceita barra final');
+    const sm = await (await fetch(base + '/sitemap.xml')).text();
+    ok(sm.includes('/artigos/advogado-correspondente-brasilia') && sm.includes('/artigos/representacao-tribunais-superiores') && !sm.includes('politica-de-privacidade') && !sm.includes('/painel'), 'sitemap.xml lista as páginas indexáveis (sem política nem painel)');
+    ok((await (await fetch(base + '/robots.txt')).text()).includes('Sitemap: '), 'robots.txt aponta o sitemap');
+    ok((await fetch(base + '/pages/artigos/index.html')).status === 404, 'modelos dos artigos não ficam expostos'); }
   ok(!html.includes('SEU-DOMINIO'), 'HTML da LP sem placeholder SEU-DOMINIO');
   ok(exCfg.tracking.gtm === 'GTM-M8PT3SNX', 'GTM do escritório (GTM-M8PT3SNX) está na configuração padrão (vale em produção sem arquivo de config)');
   ok(['cta_apos_carrossel', 'cta_apos_passos', 'cta_apos_historia'].every((l) => html.includes('data-label="' + l + '"')) && (html.match(/data-wa/g) || []).length >= 6, 'botões de WhatsApp repetidos: após o carrossel, após os cards e após "nossa história"');
