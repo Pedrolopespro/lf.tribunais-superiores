@@ -41,6 +41,19 @@ button { font: inherit; color: inherit; }
 
 /* ---------- botões ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; font: 600 .95rem/1 var(--font); padding: 1rem 1.6rem; border: 1px solid transparent; border-radius: 12px; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, border-color .25s, transform .25s; min-height: 48px; }
+.btn--lg { padding: 1.2rem 2.4rem; font-size: 1.1rem; min-width: min(100%, 21rem); border-radius: 14px; }
+/* brilho azul passando pela borda do botão principal (leve) */
+@property --glow-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.btn--glow { position: relative; isolation: isolate; }
+.btn--glow::before, .btn--glow::after { content: ''; position: absolute; pointer-events: none; border-radius: inherit;
+  background: conic-gradient(from var(--glow-a), transparent 0 58%, rgba(79, 163, 232, .25) 70%, #5AB0F5 86%, #BFE0FF 93%, transparent 100%);
+  animation: glow-spin 3.6s linear infinite; }
+.btn--glow::after { inset: -3px; padding: 3px; z-index: 1;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.btn--glow::before { inset: -2px; z-index: -1; filter: blur(9px); opacity: .55; }
+.btn--sm.btn--glow::after { inset: -2px; padding: 2px; }
+@keyframes glow-spin { to { --glow-a: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .btn--glow::before, .btn--glow::after { display: none; } }
 .btn--sm { padding: .7rem 1.1rem; min-height: 44px; font-size: .9rem; }
 .btn--gold { background: var(--gold); color: var(--on-gold); }
 .btn--gold:hover { background: var(--gold-2); transform: translateY(-1px); }
@@ -82,6 +95,8 @@ button { font: inherit; color: inherit; }
 .hero__title .t1 { animation-delay: .15s; }
 .hero__title .t2 { animation-delay: .5s; }
 .hero__sub { animation-delay: .85s; }
+.hero__cta { margin-top: 1.7rem; animation: rise 1.2s .7s cubic-bezier(.2, .7, .2, 1) both; }
+.hero__cta + .hero__sub { margin-top: 1.5rem; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ---------- escolha do tribunal ---------- */
@@ -255,7 +270,6 @@ a.rev__name:hover { color: var(--gold-2); text-decoration: underline; }
 /* ---------- botões de ação entre as seções ---------- */
 .cta-strip { padding: clamp(1.8rem, 4vw, 2.8rem) 0; text-align: center; }
 .cta-strip .btn { min-width: min(100%, 18rem); }
-.hero + .cta-strip { margin-top: -4rem; position: relative; z-index: 1; }  /* aproxima o botão do carrossel */
 
 /* ---------- consentimento ---------- */
 .consent { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: 14px; width: min(980px, calc(100% - 28px)); display: flex; align-items: center; gap: 1.2rem; background: rgba(12, 19, 34, .95); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--muted); border: 1px solid var(--line-2); border-radius: 18px; padding: .8rem 1.1rem; box-shadow: 0 20px 60px -10px rgba(0, 0, 0, .7); font-size: .86rem; line-height: 1.5; }
