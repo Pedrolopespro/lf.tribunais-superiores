@@ -177,7 +177,7 @@ function realtime() {
      FROM visits v WHERE v.last_ts >= ? AND v.is_bot = 0 ORDER BY v.last_ts DESC LIMIT 40`, now - 60 * 60 * 1000);
   const events = all(
     `SELECT e.ts, e.name, e.label, e.value, v.channel, v.device FROM events e JOIN visits v ON v.sid = e.sid
-     WHERE e.ts >= ? AND v.is_bot = 0 AND e.name NOT IN ('engaged','lcp','cls') ORDER BY e.ts DESC, e.id DESC LIMIT 40`, now - 60 * 60 * 1000);
+     WHERE e.ts >= ? AND v.is_bot = 0 AND e.name NOT IN ('engaged','lcp','cls','tag_ok','tag_error','tag_conv_ping','tag_conv_sem_ping') ORDER BY e.ts DESC, e.id DESC LIMIT 40`, now - 60 * 60 * 1000);
   return { online, last30, leads24, visits, events };
 }
 
@@ -199,7 +199,13 @@ function quality(f) {
   const byConsent = all(`SELECT consent AS c, COUNT(*) AS sessions, COALESCE(SUM(CASE WHEN ${CONV} THEN 1 ELSE 0 END), 0) AS conv,
       COALESCE(SUM(CASE WHEN gclid != '' THEN 1 ELSE 0 END), 0) AS ads, COALESCE(SUM(CASE WHEN gclid != '' AND ${CONV} THEN 1 ELSE 0 END), 0) AS ads_conv
     FROM visits v WHERE ${w.sql} GROUP BY consent`, ...w.p);
-  return { all: by(''), mobile: by('mobile'), desktop: by('desktop'), errs, base, byConsent, bots, hits: hitsStats(f) };
+  // sinais de saúde da tag do Google (enviados pelo tracker.js): container carregou? bloqueado? pedido de conversão visto?
+  const tags = get(`SELECT COUNT(DISTINCT CASE WHEN e.name = 'tag_ok' THEN e.sid END) AS ok, COUNT(DISTINCT CASE WHEN e.name = 'tag_error' THEN e.sid END) AS err,
+      COUNT(DISTINCT CASE WHEN e.name = 'tag_conv_ping' THEN e.sid END) AS ping, COUNT(DISTINCT CASE WHEN e.name = 'tag_conv_sem_ping' THEN e.sid END) AS noping,
+      MAX(CASE WHEN e.name = 'tag_ok' THEN e.ts END) AS last_ok
+    FROM events e JOIN visits v ON v.sid = e.sid WHERE ${w.sql} AND e.name IN ('tag_ok','tag_error','tag_conv_ping','tag_conv_sem_ping')`, ...w.p);
+  const tagErrs = all(`SELECT e.label, COUNT(DISTINCT e.sid) AS sessions FROM events e JOIN visits v ON v.sid = e.sid WHERE ${w.sql} AND e.name = 'tag_error' GROUP BY e.label ORDER BY sessions DESC`, ...w.p);
+  return { all: by(''), mobile: by('mobile'), desktop: by('desktop'), errs, base, byConsent, bots, tags, tagErrs, hits: hitsStats(f) };
 }
 
 // ---------- investimento ----------

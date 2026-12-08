@@ -7,6 +7,7 @@ const EVENT_NAMES = new Set([
   'page_view', 'scroll', 'section_view', 'engaged', 'cta_click', 'whatsapp_click', 'nav_click', 'outbound_click',
   'carousel_ctl', 'wizard_court', 'wizard_service', 'wizard_deadline', 'wizard_summary', 'wizard_back', 'wizard_copy',
   'consent_accept', 'consent_decline', 'lcp', 'cls', 'js_error',
+  'tag_ok', 'tag_error', 'tag_conv_ping', 'tag_conv_sem_ping',
 ]);
 
 // Espelho do que existe em public/assets/site.js — manter os códigos iguais.

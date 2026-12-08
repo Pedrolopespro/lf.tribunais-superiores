@@ -54,6 +54,23 @@ const qs = (f, extra = {}) => {
 const conv = (r) => pct(r.conv, r.sessions);
 function pct(a, b, d) { return ui.pct(a, b, d); }
 
+function tagCard(t, errs) {
+  const gtm = lib.getConfig().tracking.gtm || '';
+  const total = t.ok + t.err;
+  const bdg = (cls, label) => `<span class="badge ${cls}">${ui.esc(label)}</span>`;
+  let badge;
+  if (!gtm) badge = bdg('st-lost', 'GTM não configurado');
+  else if (t.ok > 0 && t.err <= t.ok) badge = bdg('st-ok', 'Instalada e carregando');
+  else if (t.ok > 0) badge = bdg('st-info', 'Falhando em boa parte das visitas');
+  else if (t.err > 0) badge = bdg('st-lost', 'Bloqueada ou com erro');
+  else badge = bdg('st-info', 'Sem sinal no período');
+  const conv = t.ping + t.noping;
+  const kpis = `<div class="kpis kpis--3">${ui.kpi('Container GTM', gtm ? ui.esc(gtm) : '—', badge)}${ui.kpi('Carregou no navegador', ui.int(t.ok), total ? pct(t.ok, total, 0) + ' das sessões com tag' : 'nenhuma sessão ainda')}${ui.kpi('Bloqueada ou com erro', ui.int(t.err), t.last_ok ? 'último sucesso: ' + ui.dt(t.last_ok) : 'sem sucesso no período')}</div>
+<div class="kpis kpis--3">${ui.kpi('Cliques com pedido ao Google visto', ui.int(t.ping), conv ? pct(t.ping, conv, 0) + ' dos cliques observados' : 'nenhum clique observado')}${ui.kpi('Cliques sem pedido ao Google', ui.int(t.noping), conv ? 'indício de que a tag de conversão não disparou' : '')}</div>`;
+  const tbl = errs.length ? ui.table(['Motivo da falha', 'Sessões'], errs.map((e) => [({ gtm_bloqueado: 'Script do GTM bloqueado (bloqueador de anúncios ou rede)', gtm_sem_container: 'GTM carregou mas o container não existe ou não foi publicado' })[e.label] || e.label, ui.int(e.sessions)]), { num: [1] }) : '';
+  return ui.card('Tag do Google (GTM) e conversão', kpis + tbl, 'Mostra se a tag está instalada e carregando no navegador de quem visita (sinal enviado pelo próprio site). O "pedido ao Google" é visto no navegador logo após o clique no WhatsApp, em melhor esforço: bloqueadores de anúncio e navegadores que escondem requisições podem gerar falsos "sem pedido". A confirmação definitiva da conversão é no Google Ads (Metas → Conversões) e no Tag Assistant.');
+}
+
 function healthCard(h) {
   const s = h.server, b = h.browser;
   const cap = s.n ? Math.min(100, (b.n / s.n) * 100) : null;
@@ -229,6 +246,7 @@ function pageQuality(ctx, f) {
 <div>${ui.card('Robôs e tráfego inválido', `<div class="kpis kpis--3">${ui.kpi('Sessões brutas', ui.int(bots.n))}${ui.kpi('Robôs filtrados', ui.int(bots.bots))}${ui.kpi('Participação', pct(bots.bots, bots.n))}</div>`, 'Excluídos das métricas por padrão. Marque “Incluir robôs” nos filtros para auditar.')}</div></div>`,
     consentConv(q.byConsent),
     ui.card('Erros de JavaScript', ui.table(['Erro', 'Ocorrências', 'Sessões'], q.errs.map((e) => [e.label, ui.int(e.n), ui.int(e.sessions)]), { num: [1, 2], empty: 'Nenhum erro registrado no período.' }), `${ui.int(b.err_sessions)} sessões com erro (${pct(b.err_sessions, b.n)}).`),
+    tagCard(q.tags, q.tagErrs),
     healthCard(q.hits),
   ].join('');
   return { title: 'Qualidade técnica', active: 'q', filters: true, body };

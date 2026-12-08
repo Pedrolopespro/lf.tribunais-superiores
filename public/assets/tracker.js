@@ -127,14 +127,20 @@
 
   // ---------- tags de terceiros (ativas, exceto para quem desativou) ----------
   var tagsLoaded = false;
-  function loadScript(src) { var s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); }
+  function loadScript(src, onload, onerror) { var s = document.createElement('script'); s.async = true; s.src = src; if (onload) s.onload = onload; if (onerror) s.onerror = onerror; document.head.appendChild(s); }
+  // loadTags: o container do GTM avisa o painel se carregou (tag_ok) ou foi bloqueado/não existe (tag_error).
   function loadTags() {
     if (tagsLoaded || consent !== 1) return;
     tagsLoaded = true;
     gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' });
     if (cfg.gtm) {
       dl.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(cfg.gtm));
+      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(cfg.gtm), function () {
+        setTimeout(function () {
+          var c = window.google_tag_manager && window.google_tag_manager[cfg.gtm];
+          track(c ? 'tag_ok' : 'tag_error', c ? 'gtm' : 'gtm_sem_container');
+        }, 1500);
+      }, function () { track('tag_error', 'gtm_bloqueado'); });
     } else if (cfg.ga4 || cfg.ads) {
       loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.ga4 || cfg.ads));
       gtag('js', new Date());
@@ -151,8 +157,30 @@
   }
 
   // ---------- conversões ----------
+  // Melhor esforço: depois de um clique de conversão, vê se o navegador chegou a enviar algo ao Google Ads/GA4.
+  var watching = false;
+  function watchConversionPing() {
+    if (watching || consent !== 1 || !cfg.gtm || !window.performance || !performance.getEntriesByType) return;
+    watching = true;
+    var t0 = performance.now();
+    setTimeout(function () {
+      try {
+        var hit = '';
+        performance.getEntriesByType('resource').forEach(function (r) {
+          if (r.startTime < t0 - 200) return;
+          var u = r.name;
+          if (/googleadservices\.com\/pagead\/(viewthrough)?conversion|google\.[a-z.]+\/pagead\/(1p-)?(user-list|conversion)|doubleclick\.net\/pagead\/(viewthrough)?conversion/.test(u)) hit = 'ads';
+          else if (!hit && /(google-analytics|analytics\.google)\.com\/g\/collect/.test(u)) hit = 'ga4';
+        });
+        track(hit ? 'tag_conv_ping' : 'tag_conv_sem_ping', hit);
+      } catch (e) { /* sem Resource Timing */ }
+      watching = false;
+    }, 3000);
+  }
+
   function convert(kind, data) {
     data = data || {};
+    watchConversionPing();
     if (kind === 'lead') {
       dl.push({ event: 'generate_lead', lf_demand: data.demand || '', lf_uf: data.uf || '' });
       if (consent === 1 && !cfg.gtm) {
