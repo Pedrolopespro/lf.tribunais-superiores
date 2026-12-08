@@ -128,6 +128,7 @@ const cookieJar = () => {
       const rr = await fetch(base + u); const h = await rr.text();
       ok(rr.status === 200 && /<h1>/.test(h) && !h.includes('{{') && h.includes('rel="canonical" href="' + 'https://') && h.includes('GTM-') && h.includes('/assets/tracker.js') && !/noindex/.test(h), 'artigo ' + u + ': 200, h1, canonical, GTM, tracker, indexável, sem placeholders');
     }
+    ok(/<nav class="nav"[\s\S]*?href="\/artigos"[\s\S]*?<\/nav>/.test(html), 'menu do topo da LP tem o item Artigos');
     const a1 = await (await fetch(base + '/artigos/advogado-correspondente-brasilia/')).status;
     ok(a1 === 200, 'artigo aceita barra final');
     const sm = await (await fetch(base + '/sitemap.xml')).text();
