@@ -1,7 +1,7 @@
 /* Interações da LP: carrossel de tribunais (cada cartão abre o WhatsApp), botões de WhatsApp, avaliações, consentimento e animações. */
 (function () {
   'use strict';
-  var LF = window.LF || { cfg: {}, track: function () {}, convert: function () {}, setConsent: function () {}, getConsent: function () { return 0; }, sid: function () { return ''; }, vid: function () { return ''; }, firstTouch: function () { return null; }, flush: function () {} };
+  var LF = window.LF || { cfg: {}, track: function () {}, convert: function () {}, setConsent: function () {}, getConsent: function () { return 1; }, noticeSeen: function () { return true; }, ackNotice: function () {}, sid: function () { return ''; }, vid: function () { return ''; }, firstTouch: function () { return null; }, flush: function () {} };
   var cfg = LF.cfg || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -195,9 +195,12 @@
   function showBanner() { banner.hidden = false; syncConsentOffset(); }
   function hideBanner() { banner.hidden = true; syncConsentOffset(); }
   if (banner) {
-    if (LF.getConsent() === 0) setTimeout(showBanner, 900);
-    $('#consent-accept').addEventListener('click', function () { LF.setConsent(true); hideBanner(); });
-    $('#consent-decline').addEventListener('click', function () { LF.setConsent(false); hideBanner(); });
+    var declineBtn = $('#consent-decline');
+    function syncDecline() { declineBtn.textContent = LF.getConsent() === -1 ? 'Reativar cookies de medição' : 'Desativar cookies de publicidade e análise'; }
+    syncDecline();
+    if (!LF.noticeSeen()) setTimeout(showBanner, 900);
+    $('#consent-accept').addEventListener('click', function () { LF.ackNotice(); hideBanner(); });
+    declineBtn.addEventListener('click', function () { LF.setConsent(LF.getConsent() === -1); LF.ackNotice(); syncDecline(); hideBanner(); });
     var open = $('#open-consent'); if (open) open.addEventListener('click', showBanner);
   }
 

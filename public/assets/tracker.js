@@ -1,13 +1,14 @@
 /* Tracker first-party da LP.
-   - Sem consentimento: mede de forma anônima (id de sessão só na aba, sem cookie/localStorage persistente, sem tags de terceiros).
-   - Com consentimento: id persistente de visitante, primeiro toque (90 dias) e tags de terceiros (GTM / GA4 / Pixel / Google Ads).
+   - Modelo de aviso (sem bloqueio): a medição completa vale desde a primeira visita (id persistente de visitante, primeiro toque
+     de 90 dias e tags de terceiros: GTM / GA4 / Pixel / Google Ads), com um aviso na página. Quem desativar nas
+     "Preferências de cookies" volta à medição anônima (id de sessão só na aba, sem localStorage persistente, sem tags de terceiros).
    Todos os eventos também vão para window.dataLayer (prefixo lf_), para o gestor ligar GA4/Ads/Meta pelo GTM. */
 (function () {
   'use strict';
   var cfg = {};
   try { cfg = JSON.parse(document.getElementById('lf-config').textContent) || {}; } catch (e) { /* sem config */ }
 
-  var K = { consent: 'lf_consent', sid: 'lf_sid', vid: 'lf_vid', attr: 'lf_attr', ft: 'lf_ft' };
+  var K = { consent: 'lf_consent', notice: 'lf_notice', sid: 'lf_sid', vid: 'lf_vid', attr: 'lf_attr', ft: 'lf_ft' };
   var ENDPOINT = '/api/e';
   var dl = (window.dataLayer = window.dataLayer || []);
   function gtag() { dl.push(arguments); }
@@ -31,8 +32,10 @@
   function jparse(s) { try { return JSON.parse(s) || null; } catch (e) { return null; } }
 
   // ---------- consentimento ----------
-  var consent = (function () { var c = jparse(LS.get(K.consent)); return c && (c.a === 1 || c.a === -1) ? c.a : 0; })();
-  gtag('consent', 'default', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 });
+  // Aviso, não bloqueio: vale 1 (ativo) até o visitante desativar (-1) em "Preferências de cookies".
+  var consent = (function () { var c = jparse(LS.get(K.consent)); return c && c.a === -1 ? -1 : 1; })();
+  var G = consent === 1 ? 'granted' : 'denied';
+  gtag('consent', 'default', { ad_storage: G, analytics_storage: G, ad_user_data: G, ad_personalization: G });
 
   // ---------- atribuição ----------
   var ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid', 'svc'];
@@ -122,7 +125,7 @@
     schedule();
   }
 
-  // ---------- tags de terceiros (somente após aceite) ----------
+  // ---------- tags de terceiros (ativas, exceto para quem desativou) ----------
   var tagsLoaded = false;
   function loadScript(src) { var s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); }
   function loadTags() {
@@ -274,6 +277,7 @@
 
   window.LF = {
     cfg: cfg, track: track, convert: convert, setConsent: setConsent, getConsent: function () { return consent; },
+    noticeSeen: function () { return LS.get(K.notice) === '1'; }, ackNotice: function () { LS.set(K.notice, '1'); },
     sid: function () { return sess.id; }, vid: vid, attr: function () { return attr; }, firstTouch: firstTouch, flush: flush,
   };
 })();
