@@ -121,6 +121,8 @@ const cookieJar = () => {
   const exCfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'site.config.example.json'), 'utf8'));
   ok(exCfg.site.whatsapp === '5561998344706', 'número do WhatsApp do escritório está na configuração padrão (vale em produção sem arquivo de config)');
   ok(exCfg.site.url === 'https://tribunais-superiores.limaferreiraadvogados.com', 'site.url padrão é o domínio real (canonical e og:url corretos em produção sem arquivo de config)');
+  { const icons = ['/favicon.ico', '/favicon.png', '/favicon-192.png', '/apple-touch-icon.png']; const st = await Promise.all(icons.map((u) => fetch(base + u).then((x) => x.status)));
+    ok(st.every((c) => c === 200) && icons.every((u) => html.includes('href="' + u + '"')) && !html.includes('favicon.svg'), 'favicon do escritório (ícone do logo): ico, png, 192 e apple-touch-icon servidos e referenciados'); }
   ok(!html.includes('SEU-DOMINIO'), 'HTML da LP sem placeholder SEU-DOMINIO');
   ok(exCfg.tracking.gtm === 'GTM-M8PT3SNX', 'GTM do escritório (GTM-M8PT3SNX) está na configuração padrão (vale em produção sem arquivo de config)');
   ok(['cta_apos_carrossel', 'cta_apos_passos', 'cta_apos_historia'].every((l) => html.includes('data-label="' + l + '"')) && (html.match(/data-wa/g) || []).length >= 6, 'botões de WhatsApp repetidos: após o carrossel, após os cards e após "nossa história"');
