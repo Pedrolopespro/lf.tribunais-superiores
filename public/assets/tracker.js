@@ -135,12 +135,12 @@
     gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' });
     if (cfg.gtm) {
       dl.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-      loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(cfg.gtm), function () {
-        setTimeout(function () {
-          var c = window.google_tag_manager && window.google_tag_manager[cfg.gtm];
-          track(c ? 'tag_ok' : 'tag_error', c ? 'gtm' : 'gtm_sem_container');
-        }, 1500);
-      }, function () { track('tag_error', 'gtm_bloqueado'); });
+      // O snippet do GTM já vem fixo no HTML (index.html); só injeta aqui se ele não estiver na página.
+      if (!document.querySelector('script[src*="googletagmanager.com/gtm.js"]')) loadScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(cfg.gtm), null, function () { track('tag_error', 'gtm_bloqueado'); });
+      setTimeout(function () {
+        var c = window.google_tag_manager && window.google_tag_manager[cfg.gtm];
+        track(c ? 'tag_ok' : 'tag_error', c ? 'gtm' : 'gtm_nao_carregou');
+      }, 3500);
     } else if (cfg.ga4 || cfg.ads) {
       loadScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.ga4 || cfg.ads));
       gtag('js', new Date());

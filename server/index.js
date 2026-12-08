@@ -88,7 +88,18 @@ function renderTemplate(file) {
   // selos/prêmios: bloco removido por configuração (site.mostrarSelos = false) — ver Provimento 205/2021, art. 5º, § 1º
   if (s.mostrarSelos === false) raw = raw.replace(/<!--selos:start-->[\s\S]*?<!--selos:end-->/g, '');
   const fundadoraMeta = 'Fundadora · 17 anos de advocacia' + (s.fundadoraOab ? ' · OAB ' + lib.esc(s.fundadoraOab) : '');
+  // Tag do Google fixa no HTML (o container vem de tracking.gtm). O primeiro bloco só fixa o Consent Mode inicial
+  // conforme a escolha guardada ("Desativar cookies" = negado); o resto é o snippet do gestor, sem alterações.
+  const gtmId = String(t.gtm || '').trim();
+  const gtmSnippet = /^GTM-[A-Z0-9]+$/.test(gtmId) ? `<script>(function(){window.dataLayer=window.dataLayer||[];var d='granted';try{var c=JSON.parse(localStorage.getItem('lf_consent'));if(c&&c.a===-1)d='denied'}catch(e){}dataLayer.push(['consent','default',{ad_storage:d,analytics_storage:d,ad_user_data:d,ad_personalization:d}])})()</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=${gtmId}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>` : '';
   const html = raw
+    .replaceAll('{{GTM_SNIPPET}}', gtmSnippet)
     .replaceAll('{{FUNDADORA_META}}', fundadoraMeta)
     .replaceAll('{{CONFIG_JSON}}', JSON.stringify(pub).replace(/</g, '\\u003c'))
     .replaceAll('{{SITE_NAME}}', lib.esc(s.nome)).replaceAll('{{SITE_URL}}', lib.esc(String(s.url).replace(/\/$/, '')))
