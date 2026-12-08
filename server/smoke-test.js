@@ -120,6 +120,8 @@ const cookieJar = () => {
   ok(/\.court__cta \.ic-wa\s*\{[^}]*fill:\s*var\(--wa\)/.test(css), 'ícone do WhatsApp nos cartões dos tribunais em verde oficial');
   const exCfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'site.config.example.json'), 'utf8'));
   ok(exCfg.site.whatsapp === '5561998344706', 'número do WhatsApp do escritório está na configuração padrão (vale em produção sem arquivo de config)');
+  ok(exCfg.site.url === 'https://tribunais-superiores.limaferreiraadvogados.com', 'site.url padrão é o domínio real (canonical e og:url corretos em produção sem arquivo de config)');
+  ok(!html.includes('SEU-DOMINIO'), 'HTML da LP sem placeholder SEU-DOMINIO');
   ok(exCfg.tracking.gtm === 'GTM-M8PT3SNX', 'GTM do escritório (GTM-M8PT3SNX) está na configuração padrão (vale em produção sem arquivo de config)');
   ok(!html.includes('googletagmanager.com/gtm.js') && !visible.includes('googletagmanager'), 'o HTML não carrega o GTM direto: só depois do aceite de cookies, pelo tracker.js');
   r = await fetch(base + '/assets/tracker.js'); const trk = await r.text();
