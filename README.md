@@ -79,3 +79,7 @@ Como funciona e por quê:
 6. Ativar HTTPS e o domínio; conferir que `/painel` pede login e que `/data` e `/config` não abrem.
 7. Agendar no cron: `node server/cli.js purge` (mensal) e cópia diária do banco.
 8. Testar uma demanda real até o WhatsApp e conferir no painel (atribuição, jornada, situação).
+
+## Página /v2 (versão com a copy nova)
+
+`/v2` é um clone da LP (`public/v2.html`) com serviços, dúvidas, OAB da fundadora, links do Análise e mensagem nova no WhatsApp. Fica com `noindex` e não é linkada pela principal. Mudanças feitas só em `index.html` não aparecem nela (e vice-versa).

@@ -19,12 +19,13 @@ const MIME = {
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.txt', '.xml']);
 const PAGES = {
   '/politica-de-privacidade': 'politica-de-privacidade.html',
+  '/v2': 'v2.html', '/v2.html': 'v2.html', // v2: clone da LP para comparar (noindex, fora do sitemap)
   '/artigos': 'artigos/index.html',
   '/artigos/advogado-correspondente-brasilia': 'artigos/advogado-correspondente-brasilia.html',
   '/artigos/representacao-tribunais-superiores': 'artigos/representacao-tribunais-superiores.html',
 };
 const PAGES_DIR = path.join(__dirname, '..', 'pages'); // modelos dos artigos (fora de public/, para não serem servidos crus)
-const NOINDEX = new Set(['/politica-de-privacidade']);
+const NOINDEX = new Set(['/politica-de-privacidade', '/v2', '/v2.html']);
 
 function baseHeaders(req, extra = {}) {
   const h = {
@@ -197,6 +198,7 @@ async function handler(req, res) {
       return send(req, res, 200, txt, { 'Cache-Control': 'public, max-age=3600' }, '.txt');
     }
     const pk = p.length > 1 && p.endsWith('/') ? p.slice(0, -1) : p;
+    if (pk === '/v2') track.recordHit(req, url);
     if (PAGES[pk]) return send(req, res, 200, renderTemplate(PAGES[pk]), { 'Cache-Control': 'no-cache' });
     if (serveStatic(req, res, p)) return undefined;
     return send(req, res, 404, '<!doctype html><meta charset="utf-8"><title>Página não encontrada</title><p style="font-family:sans-serif;padding:2rem">Página não encontrada. <a href="/">Voltar ao início</a></p>', { 'Cache-Control': 'no-store' });

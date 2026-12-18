@@ -236,6 +236,22 @@ const cookieJar = () => {
     db.exec(`DELETE FROM leads WHERE ts = ${old}`);
   }
 
+  section('Página /v2 (clone com a copy do PDF)');
+  {
+    const rr = await fetch(base + '/v2'); const h = await rr.text();
+    ok(rr.status === 200 && !h.includes('{{'), '/v2 abre sem placeholder sobrando');
+    ok(/<meta name="robots" content="noindex, nofollow">/.test(h) && /<link rel="canonical" href="https:\/\/lp\.exemplo\.invalid\/">/.test(h), '/v2 não é indexada e aponta o canônico para a página principal');
+    ok((h.match(/class="svc"/g) || []).length === 5 && h.includes('Homologação de sentença estrangeira'), '5 cartões de serviço, com a homologação');
+    ok((h.match(/<details class="faq__item">/g) || []).length === 5 && !/honorários/i.test(h), '5 dúvidas, sem a pergunta sobre honorários');
+    ok(h.includes('OAB/DF 28.708') && h.includes('analise.com/dna/perfil-do-escritorio/') && h.includes('analise.com/dna/perfil-do-advogado/'), 'fundadora com OAB e links do Análise');
+    ok(h.includes('Falar com nossa equipe') && !h.includes('Consultar disponibilidade') && !/especialista|<form\b/i.test(h), 'botões seguem "Falar com nossa equipe", sem formulário');
+    ok((h.match(/<a class="btn[^>]*>/g) || []).every((x) => /\bdata-wa\b/.test(x)), 'botões de ação da /v2 abrem o WhatsApp');
+    ok(/\/assets\/site\.js\?v=[0-9a-f]{10}/.test(h), '/v2 usa o JS versionado');
+    const rh = await (await fetch(base + '/v2.html')).text(); ok(!rh.includes('{{'), '/v2.html também sai renderizada (nunca o molde cru)');
+    const main = await (await fetch(base + '/')).text(); ok(!main.includes('data-variant="v2"') && !main.includes('class="svc"'), 'a página principal não mudou');
+    ok(js.includes("'Olá! Sou do escritório ____ e gostaria de verificar a disponibilidade para '") && js.includes("getAttribute('data-variant') === 'v2'"), 'mensagem nova do WhatsApp só na /v2');
+  }
+
   section('Avaliações do Google (Places simulado)');
   {
     const av = require('./avaliacoes');

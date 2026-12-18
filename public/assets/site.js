@@ -41,9 +41,11 @@
   // ---------- WhatsApp: todo botão de ação abre a conversa (sem formulário) ----------
   // ?tribunal= e ?svc= (anúncios) só deixam a mensagem pronta mais específica.
   var preset = { court: '', service: '' };
-  function waMessage(court, service) {
+  var V2 = document.body.getAttribute('data-variant') === 'v2'; // página /v2: mensagem do PDF de copy
+  function waMessage(court, service, ato) {
     var t = TRIB[court];
     var sv = service ? (t ? label(SERV[court], service) : label(COMMON, service)) : '';
+    if (V2) return 'Olá! Sou do escritório ____ e gostaria de verificar a disponibilidade para ' + (ato || (sv ? sv.toLowerCase() : '____')) + ' no ' + (t ? t.sigla : '____') + '. A data prevista é ____.';
     return 'Olá! Gostaria de apoio para uma demanda' + (t ? ' no ' + t.nome + ' (' + t.sigla + ')' : '') + '.' + (sv ? '\nApoio: ' + sv : '');
   }
   function waUrl(text) { return 'https://wa.me/' + cfg.wa + '?text=' + encodeURIComponent(text); }
@@ -163,6 +165,17 @@
     });
   });
 
+  // cartões de serviço (página /v2): abrem o WhatsApp citando o ato
+  var svcEls = $$('[data-ato]');
+  svcEls.forEach(function (a) {
+    a.addEventListener('click', function () {
+      if (!cfg.wa) return;
+      var tag = a.getAttribute('data-label');
+      LF.track('whatsapp_click', tag); LF.convert('whatsapp', { label: tag });
+      sendLead(a.getAttribute('data-court') || preset.court, a.getAttribute('data-servico') || '');
+    });
+  });
+
   // botões gerais (cabeçalho, flutuante, encerramento): o tracker já conta o clique; aqui só registramos a demanda
   var waEls = $$('[data-wa]');
   document.addEventListener('click', function (e) {
@@ -174,6 +187,7 @@
     if (!cfg.wa) return;
     var text = waMessage(preset.court, preset.service);
     waEls.forEach(function (el) { el.href = waUrl(text); el.target = '_blank'; el.rel = 'noopener'; });
+    svcEls.forEach(function (a) { a.href = waUrl(waMessage(a.getAttribute('data-court') || preset.court, '', a.getAttribute('data-ato'))); a.target = '_blank'; a.rel = 'noopener'; });
     Car.cards.forEach(function (c) { c.href = waUrl(waMessage(c.getAttribute('data-court'), preset.service)); c.target = '_blank'; c.rel = 'noopener'; });
   }
 
